@@ -22,7 +22,7 @@
 
 // src/App.jsx
 import { RandomNamePicker } from "./component/RandomNamePicker/RandomNamePicker";
-import bg from "./images/xmas-bg.jpg";
+import bg from "./images/xmasbg-nyx1.jpg";
 
 function App() {
   return (

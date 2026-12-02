@@ -1,8 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Modal from "react-modal";
 import Confetti from "react-confetti";
-import giftbox from "../../images/xmas-gift.png";
+import giftbox from "../../images/gift-nyx.png";
 import drumrollSound from "../../assets/sounds/drumroll.mp3";
+import winnerSound from "../../assets/sounds/winners_W9Cpenj.mp3";
 
 Modal.setAppElement("#root");
 
@@ -23,17 +24,46 @@ export const RandomNamePicker = () => {
   });
 
   const [pickedName, setPickedName] = useState("");
+  const [pickedNames, setPickedNames] = useState([]);
+  const [pickFive, setPickFive] = useState(false);
   const [isRolling, setIsRolling] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [showTextarea, setShowTextarea] = useState(false);
   const [rollingName, setRollingName] = useState("");
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [audio] = useState(new Audio(drumrollSound)); // Initialize the drumroll sound
+  const [winnerAudio] = useState(new Audio(winnerSound));
+  const rollTimeoutRef = useRef(null);
+  const finishRollRef = useRef(null);
 
   useEffect(() => {
     localStorage.setItem("names", JSON.stringify(names));
     localStorage.setItem("winners", JSON.stringify(winners));
     setTextAreaValue(names.join("\n"));
   }, [names, winners]);
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+    return () => {
+      document.removeEventListener("fullscreenchange", handleFullscreenChange);
+    };
+  }, []);
+
+  const toggleFullscreen = async () => {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else if (document.documentElement.requestFullscreen) {
+        await document.documentElement.requestFullscreen();
+      }
+    } catch (error) {
+      console.error("Unable to change fullscreen mode:", error);
+    }
+  };
 
   const handleTextAreaChange = (e) => {
     setTextAreaValue(e.target.value);
@@ -54,28 +84,47 @@ export const RandomNamePicker = () => {
     setIsRolling(true);
     audio.play(); // Start playing the drumroll sound
 
-    const duration = 4500;
+    const duration = 2500;
     let timeElapsed = 0;
     let currentSpeed = 1;
 
+    const finishRoll = () => {
+      if (!finishRollRef.current) return;
+
+      finishRollRef.current = null;
+      clearTimeout(rollTimeoutRef.current);
+      rollTimeoutRef.current = null;
+
+      const remainingNames = [...names];
+      const selectedNames = [];
+      const drawCount = pickFive ? Math.min(5, remainingNames.length) : 1;
+
+      for (let index = 0; index < drawCount; index += 1) {
+        const randomIndex = Math.floor(Math.random() * remainingNames.length);
+        selectedNames.push(remainingNames.splice(randomIndex, 1)[0]);
+      }
+
+      setPickedName(selectedNames[0]);
+      setPickedNames(selectedNames);
+      setRollingName(selectedNames[selectedNames.length - 1]);
+      setNames(remainingNames);
+
+      setIsRolling(false);
+      audio.pause();
+      audio.currentTime = 0;
+
+      setIsModalOpen(true);
+      setWinners((prev) => [...selectedNames, ...prev]);
+      winnerAudio.pause();
+      winnerAudio.currentTime = 0;
+      winnerAudio.play();
+    };
+
+    finishRollRef.current = finishRoll;
+
     const roll = () => {
       if (timeElapsed >= duration) {
-        const randomIndex = Math.floor(Math.random() * names.length);
-        const selectedName = names[randomIndex];
-        setPickedName(selectedName);
-        setRollingName(selectedName);
-        setNames(names.filter((name) => name !== selectedName));
-
-        setIsRolling(false);
-        audio.pause();
-        audio.currentTime = 0;
-
-        // ✅ 2-second delay before showing winner
-        setTimeout(() => {
-          setIsModalOpen(true);
-          setWinners((prev) => [selectedName, ...prev]);
-        }, 2000); // 2 seconds
-
+        finishRoll();
         return;
       }
 
@@ -83,11 +132,23 @@ export const RandomNamePicker = () => {
       setRollingName(names[randomIndex]);
 
       timeElapsed += currentSpeed;
-      currentSpeed += (150 - currentSpeed) / 10;
-      setTimeout(roll, currentSpeed);
+      currentSpeed += (100 - currentSpeed) / 10;
+      rollTimeoutRef.current = setTimeout(roll, currentSpeed);
     };
 
     roll();
+  };
+
+  const handleStopRoll = () => {
+    if (!finishRollRef.current) return;
+
+    finishRollRef.current = null;
+    clearTimeout(rollTimeoutRef.current);
+    rollTimeoutRef.current = null;
+    setIsRolling(false);
+    setRollingName("");
+    audio.pause();
+    audio.currentTime = 0;
   };
 
   const closeModal = () => setIsModalOpen(false);
@@ -99,55 +160,84 @@ export const RandomNamePicker = () => {
 
   return (
     <div className="flex flex-col items-center justify-start py-6 px-4 min-h-screen w-full max-w-md mx-auto">
-      {/* Main Title */}
-      <p
-        className="text-3xl md:text-4xl font-black mb-1"
-        style={{
-          fontFamily: "'Mountains of Christmas', cursive",
-          color: "#d32f2f",
-        }}
+      <button
+        type="button"
+        onClick={toggleFullscreen}
+        className="fixed top-4 right-4 z-30 flex h-10 w-10 items-center justify-center rounded-full border border-white/60 bg-white/90 text-gray-800 shadow-md hover:bg-white focus:outline-none focus:ring-2 focus:ring-green-500"
+        aria-label={isFullscreen ? "Exit full screen" : "Enter full screen"}
+        title={isFullscreen ? "Exit full screen" : "Enter full screen"}
       >
-        Christmas Raffle 2025
-      </p>
+        {isFullscreen ? (
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="h-5 w-5"
+          >
+            <path d="M8 3v5H3" />
+            <path d="M16 3v5h5" />
+            <path d="M8 21v-5H3" />
+            <path d="M16 21v-5h5" />
+          </svg>
+        ) : (
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="h-5 w-5"
+          >
+            <path d="M8 3H3v5" />
+            <path d="M16 3h5v5" />
+            <path d="M8 21H3v-5" />
+            <path d="M16 21h5v-5" />
+          </svg>
+        )}
+      </button>
 
-      <h1
-        className="text-6xl md:text-7xl lg:text-8xl mb-4 text-center px-2"
-        style={{
-          fontFamily: "'Mountains of Christmas', cursive",
-          fontWeight: "900",
-          color: "#1b5e20",
-          textShadow: "0 2px 4px rgba(0,0,0,0.2)",
-        }}
-      >
-        Merry Christmas!
-      </h1>
+      <div className="mt-24 md:mt-[25rem] flex h-52 w-full items-center justify-center overflow-hidden md:h-56">
+        {isRolling ? (
+          <div className="flex w-full flex-col items-center gap-2">
+            <div
+              className="max-h-full w-full overflow-y-auto break-words rounded-xl bg-gray-200 px-4 py-3 text-center text-4xl leading-tight md:text-5xl"
+              style={{
+                fontFamily: "'Mountains of Christmas', cursive",
+                color: "#c62828",
+              }}
+            >
+              {rollingName || "✨ Choosing..."}
+            </div>
+            <button
+              type="button"
+              onClick={handleStopRoll}
+              className="rounded-full bg-red-700 px-5 py-2 font-bold text-white shadow hover:bg-red-800 focus:outline-none focus:ring-2 focus:ring-red-500"
+            >
+              Stop roll
+            </button>
+          </div>
+        ) : (
+          <button
+            onClick={handleRoll}
+            className="rounded-full p-3 transition-transform hover:scale-105 focus:outline-none"
+          >
+            <img src={giftbox} alt="Christmas gift" className="h-40 md:h-44" />
+          </button>
+        )}
+      </div>
 
-      {isRolling ? (
-        <div
-          className="text-6xl md:text-7xl py-4 px-8 rounded-xl bg-gray-200 text-center mb-4"
-          style={{
-            fontFamily: "'Mountains of Christmas', cursive",
-            color: "#c62828",
-          }}
-        >
-          {rollingName || "✨ Choosing..."}
-        </div>
-      ) : (
-        <button
-          onClick={handleRoll}
-          className="p-3 rounded-full hover:scale-105 transition-transform focus:outline-none mb-4"
-        >
-          <img src={giftbox} alt="Christmas gift" className="h-48 md:h-52" />
-        </button>
-      )}
-
-      {/* "Recent Winners" */}
-      {winners.length > 0 && (
-        <div className="mt-2 flex flex-col items-center">
-          <div className="text-center mb-2">
-            <span className="text-sm font-bold underline text-gray-700">
-              Recent Winners
-            </span>
+      <div className="mt-2 flex flex-col items-center">
+        <div className="text-center mb-2">
+          <span className="text-sm font-bold underline text-gray-700">
+            Recent Winners
+          </span>
+          {winners.length > 0 && (
             <button
               onClick={resetWinners}
               className="ml-2 text-xs underline"
@@ -155,13 +245,22 @@ export const RandomNamePicker = () => {
             >
               Reset All
             </button>
-          </div>
-          {/**/}
-          <div className="bg-gray-100 rounded-lg p-3 border border-gray-300 max-w-[280px] w-full">
+          )}
+          <label className="ml-3 inline-flex items-center gap-1 text-xs text-gray-700">
+            <input
+              type="checkbox"
+              checked={pickFive}
+              onChange={(event) => setPickFive(event.target.checked)}
+            />
+            Pick 5
+          </label>
+        </div>
+        {winners.length > 0 && (
+          <div className="bg-gray-100 rounded-lg p-3 border border-gray-300 max-w-[320px] w-full max-h-[40vh] overflow-y-auto">
             {winners.map((name, index) => (
               <div
                 key={index}
-                className="py-1 text-base text-center whitespace-nowrap overflow-hidden text-ellipsis px-1"
+                className="py-1 text-base text-center break-words px-1"
                 style={{
                   fontFamily: "'Mountains of Christmas', cursive",
                   color: "#1b5e20",
@@ -171,8 +270,8 @@ export const RandomNamePicker = () => {
               </div>
             ))}
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       <button
         onClick={() => setShowTextarea((prev) => !prev)}
@@ -226,15 +325,32 @@ export const RandomNamePicker = () => {
           >
             🎉 Congratulations Ho Ho Ho! 🎄
           </h2>
-          <h1
-            className="p-3 text-5xl md:text-6xl font-black"
-            style={{
-              fontFamily: "'Mountains of Christmas', cursive",
-              color: "#1b5e20",
-            }}
-          >
-            {pickedName}
-          </h1>
+          {pickedNames.length > 1 ? (
+            <div className="py-2">
+              {pickedNames.map((name, index) => (
+                <h1
+                  key={`${name}-${index}`}
+                  className="p-1 text-3xl md:text-4xl font-black break-words"
+                  style={{
+                    fontFamily: "'Mountains of Christmas', cursive",
+                    color: "#1b5e20",
+                  }}
+                >
+                  {name}
+                </h1>
+              ))}
+            </div>
+          ) : (
+            <h1
+              className="p-3 text-5xl md:text-6xl font-black"
+              style={{
+                fontFamily: "'Mountains of Christmas', cursive",
+                color: "#1b5e20",
+              }}
+            >
+              {pickedName}
+            </h1>
+          )}
 
           <div className="fixed inset-0 pointer-events-none -z-10">
             <Confetti
