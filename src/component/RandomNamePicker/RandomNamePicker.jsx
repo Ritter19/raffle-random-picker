@@ -31,9 +31,46 @@ export const RandomNamePicker = () => {
   const [showTextarea, setShowTextarea] = useState(false);
   const [rollingName, setRollingName] = useState("");
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [audio] = useState(new Audio(drumrollSound)); // Initialize the drumroll sound
-  const [winnerAudio] = useState(new Audio(winnerSound));
+  // Lazy initializers: create each Audio element once, not on every render.
+  const [audio] = useState(() => {
+    const el = new Audio(drumrollSound);
+    el.preload = "auto";
+    el.loop = true;
+    return el;
+  });
+  const [winnerAudio] = useState(() => {
+    const el = new Audio(winnerSound);
+    el.preload = "auto";
+    return el;
+  });
   const rollTimeoutRef = useRef(null);
+
+  // play() returns a promise; a rejected one (e.g. blocked by the browser's
+  // autoplay policy) used to fail silently. Log it so it's visible.
+  const playSound = (el) => {
+    const result = el.play();
+    if (result && result.catch) {
+      result.catch((error) => console.warn("Sound could not play:", error));
+    }
+  };
+
+  // Safari/iOS only let an audio element play if it was first started inside
+  // a user gesture. The winner sound plays ~3s after the click (outside the
+  // gesture), so "unlock" it during the click by playing it muted, then stop it.
+  const unlockAudio = (el) => {
+    el.muted = true;
+    const result = el.play();
+    const reset = () => {
+      el.pause();
+      el.currentTime = 0;
+      el.muted = false;
+    };
+    if (result && result.then) {
+      result.then(reset, reset);
+    } else {
+      reset();
+    }
+  };
   const finishRollRef = useRef(null);
 
   useEffect(() => {
@@ -82,7 +119,9 @@ export const RandomNamePicker = () => {
     if (names.length === 0) return;
 
     setIsRolling(true);
-    audio.play(); // Start playing the drumroll sound
+    audio.currentTime = 0;
+    playSound(audio); // Start playing the drumroll sound
+    unlockAudio(winnerAudio);
 
     const duration = 2500;
     let timeElapsed = 0;
@@ -117,7 +156,8 @@ export const RandomNamePicker = () => {
       setWinners((prev) => [...selectedNames, ...prev]);
       winnerAudio.pause();
       winnerAudio.currentTime = 0;
-      winnerAudio.play();
+      winnerAudio.muted = false;
+      playSound(winnerAudio);
     };
 
     finishRollRef.current = finishRoll;
