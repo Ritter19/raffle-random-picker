@@ -1,19 +1,19 @@
 {
   "files": {
-    "main.css": "/raffle-random-picker/static/css/main.3a3d7c93.css",
-    "main.js": "/raffle-random-picker/static/js/main.a2a91428.js",
+    "main.css": "/raffle-random-picker/static/css/main.9b89a645.css",
+    "main.js": "/raffle-random-picker/static/js/main.0b7f0be7.js",
     "static/js/453.c2c92a97.chunk.js": "/raffle-random-picker/static/js/453.c2c92a97.chunk.js",
     "static/media/xmasbg-nyx1.jpg": "/raffle-random-picker/static/media/xmasbg-nyx1.b026827a22fdd6c9cf3b.jpg",
     "static/media/gift-nyx.png": "/raffle-random-picker/static/media/gift-nyx.e85e3a6e56e10d5442b2.png",
     "static/media/drumroll.mp3": "/raffle-random-picker/static/media/drumroll.073ec0594f1fefd56b6b.mp3",
     "static/media/winners_W9Cpenj.mp3": "/raffle-random-picker/static/media/winners_W9Cpenj.954be20cabe90a315863.mp3",
     "index.html": "/raffle-random-picker/index.html",
-    "main.3a3d7c93.css.map": "/raffle-random-picker/static/css/main.3a3d7c93.css.map",
-    "main.a2a91428.js.map": "/raffle-random-picker/static/js/main.a2a91428.js.map",
+    "main.9b89a645.css.map": "/raffle-random-picker/static/css/main.9b89a645.css.map",
+    "main.0b7f0be7.js.map": "/raffle-random-picker/static/js/main.0b7f0be7.js.map",
     "453.c2c92a97.chunk.js.map": "/raffle-random-picker/static/js/453.c2c92a97.chunk.js.map"
   },
   "entrypoints": [
-    "static/css/main.3a3d7c93.css",
-    "static/js/main.a2a91428.js"
+    "static/css/main.9b89a645.css",
+    "static/js/main.0b7f0be7.js"
   ]
 }
